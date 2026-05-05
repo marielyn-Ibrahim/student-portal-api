@@ -1,0 +1,8 @@
+C:\Users\DELL\source\repos\StudentPortal\StudentPortal\obj\Debug\net10.0\StudentPortal.csproj.AssemblyReference.cache
+C:\Users\DELL\source\repos\StudentPortal\StudentPortal\obj\Debug\net10.0\rpswa.dswa.cache.json
+C:\Users\DELL\source\repos\StudentPortal\StudentPortal\obj\Debug\net10.0\StudentPortal.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\DELL\source\repos\StudentPortal\StudentPortal\obj\Debug\net10.0\StudentPortal.AssemblyInfoInputs.cache
+C:\Users\DELL\source\repos\StudentPortal\StudentPortal\obj\Debug\net10.0\StudentPortal.AssemblyInfo.cs
+C:\Users\DELL\source\repos\StudentPortal\StudentPortal\obj\Debug\net10.0\StudentPortal.csproj.CoreCompileInputs.cache
+C:\Users\DELL\source\repos\StudentPortal\StudentPortal\obj\Debug\net10.0\StudentPortal.MvcApplicationPartsAssemblyInfo.cs
+C:\Users\DELL\source\repos\StudentPortal\StudentPortal\obj\Debug\net10.0\StudentPortal.MvcApplicationPartsAssemblyInfo.cache
