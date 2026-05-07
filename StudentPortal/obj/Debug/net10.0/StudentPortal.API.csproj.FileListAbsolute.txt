@@ -156,3 +156,4 @@ C:\Users\DELL\source\repos\StudentPortal\StudentPortal\obj\Debug\net10.0\refint\
 C:\Users\DELL\source\repos\StudentPortal\StudentPortal\obj\Debug\net10.0\StudentPortal.API.pdb
 C:\Users\DELL\source\repos\StudentPortal\StudentPortal\obj\Debug\net10.0\StudentPortal.API.genruntimeconfig.cache
 C:\Users\DELL\source\repos\StudentPortal\StudentPortal\obj\Debug\net10.0\ref\StudentPortal.API.dll
+C:\Users\DELL\source\repos\StudentPortal\StudentPortal\obj\Debug\net10.0\StudentPortal.API.sourcelink.json

@@ -1,17 +1,14 @@
-﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Caching.Memory;
 using StudentPortal.API.Data;
 using StudentPortal.API.DTOs;
 using StudentPortal.API.Models;
 using StudentPortal.API.Repositories;
-using System.Security.Claims;
 
 namespace StudentPortal.API.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    [Authorize]
     public class CoursesController : ControllerBase
     {
         private readonly ICourseRepository _repo;
@@ -25,13 +22,12 @@ namespace StudentPortal.API.Controllers
             _context = context;
         }
 
-        // Returns all courses for Admin, only teacher's own courses for Teacher
+        // Returns only the teacher's own courses for Teachers
+        // Returns all courses for Admin and Student
+        // userId and role passed from React (stored after login)
         [HttpGet]
-        public async Task<IActionResult> GetAll()
+        public async Task<IActionResult> GetAll([FromQuery] int userId, [FromQuery] string role)
         {
-            var role = User.FindFirst(ClaimTypes.Role)?.Value;
-            var userId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
-
             if (role == "Teacher")
             {
                 var teacherCourses = _context.Courses
@@ -41,7 +37,7 @@ namespace StudentPortal.API.Controllers
                 return Ok(teacherCourses);
             }
 
-            // Admin or Student — return all
+            // Admin or Student — return all (cached)
             if (!_cache.TryGetValue("courses", out IEnumerable<Course>? courses))
             {
                 courses = await _repo.GetAllAsync();
@@ -52,7 +48,6 @@ namespace StudentPortal.API.Controllers
 
         // Admin can create a course and assign it to any teacher
         [HttpPost]
-        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Create(CreateCourseDto dto)
         {
             var course = new Course
@@ -67,12 +62,10 @@ namespace StudentPortal.API.Controllers
             return Ok("Course created.");
         }
 
-        // Teacher creates their own course (TeacherId taken from token)
+        // Teacher creates their own course (teacherId passed from React)
         [HttpPost("my-course")]
-        [Authorize(Roles = "Teacher")]
-        public async Task<IActionResult> CreateMyCourse(CreateMyCourseDto dto)
+        public async Task<IActionResult> CreateMyCourse(CreateMyCourseDto dto, [FromQuery] int teacherId)
         {
-            var teacherId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
             var course = new Course
             {
                 Name = dto.Name,

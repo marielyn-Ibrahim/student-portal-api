@@ -1,6 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
-using System.Security.Claims;
+﻿using Microsoft.AspNetCore.Mvc;
 using StudentPortal.API.Data;
 using StudentPortal.API.DTOs;
 using StudentPortal.API.Models;
@@ -9,7 +7,6 @@ namespace StudentPortal.API.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    [Authorize]
     public class GradesController : ControllerBase
     {
         private readonly AppDbContext _context;
@@ -20,12 +17,10 @@ namespace StudentPortal.API.Controllers
         }
 
         // Session 7 — LINQ query to get student grades
+        // studentId passed from React (stored after login)
         [HttpGet("my-grades")]
-        public IActionResult GetMyGrades()
+        public IActionResult GetMyGrades([FromQuery] int studentId)
         {
-            var studentId = int.Parse(
-                User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
-
             var grades = _context.Enrollments
                 .Where(e => e.StudentId == studentId)
                 .Select(e => new
@@ -44,11 +39,8 @@ namespace StudentPortal.API.Controllers
 
         // Session 7 — LINQ aggregation for GPA
         [HttpGet("gpa")]
-        public IActionResult GetGpa()
+        public IActionResult GetGpa([FromQuery] int studentId)
         {
-            var studentId = int.Parse(
-                User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
-
             var enrollments = _context.Enrollments
                 .Where(e => e.StudentId == studentId && e.Grade != null)
                 .Select(e => new { e.Grade!.Score, e.Course.Credits })
@@ -57,8 +49,7 @@ namespace StudentPortal.API.Controllers
             if (!enrollments.Any())
                 return Ok(new { gpa = 0.0 });
 
-            double totalPoints = enrollments
-                .Sum(e => ScoreToGradePoints(e.Score) * e.Credits);
+            double totalPoints = enrollments.Sum(e => ScoreToGradePoints(e.Score) * e.Credits);
             int totalCredits = enrollments.Sum(e => e.Credits);
 
             return Ok(new { gpa = Math.Round(totalPoints / totalCredits, 2) });
@@ -66,7 +57,6 @@ namespace StudentPortal.API.Controllers
 
         // Session 7 — LINQ to get all students in a course (for teachers)
         [HttpGet("enrollments/{courseId}")]
-        [Authorize(Roles = "Teacher,Admin")]
         public IActionResult GetEnrollments(int courseId)
         {
             var enrollments = _context.Enrollments
@@ -76,10 +66,8 @@ namespace StudentPortal.API.Controllers
                     EnrollmentId = e.Id,
                     StudentName = e.Student.Name,
                     StudentEmail = e.Student.Email,
-                    CurrentGrade = e.Grade != null
-                        ? e.Grade.Score : (double?)null,
-                    CurrentLetter = e.Grade != null
-                        ? e.Grade.LetterGrade : "N/A",
+                    CurrentGrade = e.Grade != null ? e.Grade.Score : (double?)null,
+                    CurrentLetter = e.Grade != null ? e.Grade.LetterGrade : "N/A",
                     Semester = e.Semester
                 })
                 .ToList();
@@ -87,9 +75,8 @@ namespace StudentPortal.API.Controllers
             return Ok(enrollments);
         }
 
-        // Session 9 — only Teachers/Admins can post grades
+        // Teachers post grades
         [HttpPost]
-        [Authorize(Roles = "Teacher,Admin")]
         public async Task<IActionResult> PostGrade(PostGradeDto dto)
         {
             try

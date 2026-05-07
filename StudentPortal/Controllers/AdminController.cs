@@ -1,5 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using StudentPortal.API.Data;
 using StudentPortal.API.Models;
 
@@ -7,7 +6,6 @@ namespace StudentPortal.API.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    [Authorize(Roles = "Admin")]
     public class AdminController : ControllerBase
     {
         private readonly AppDbContext _context;
@@ -27,6 +25,9 @@ namespace StudentPortal.API.Controllers
             return Ok(users);
         }
 
+        // Admin provides Name + Email + Role only
+        // System auto-generates the password
+        // Password is returned ONCE so Admin can send it privately to the user
         [HttpPost("create-user")]
         public async Task<IActionResult> CreateUser(CreateUserDto dto)
         {
@@ -35,17 +36,26 @@ namespace StudentPortal.API.Controllers
                 if (_context.Users.Any(u => u.Email == dto.Email))
                     return BadRequest("Email already exists.");
 
+                // Auto-generate random 8-character password
+                string generatedPassword = GeneratePassword();
+
                 var user = new User
                 {
                     Name = dto.Name,
                     Email = dto.Email,
-                    PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password),
+                    PasswordHash = AuthController.HashPassword(generatedPassword),
                     Role = dto.Role
                 };
 
                 _context.Users.Add(user);
                 await _context.SaveChangesAsync();
-                return Ok($"{dto.Role} account created successfully.");
+
+                // Return the plain password ONCE — Admin copies and sends to the user
+                return Ok(new
+                {
+                    message = $"{dto.Role} account created successfully.",
+                    password = generatedPassword
+                });
             }
             catch (Exception ex)
             {
@@ -70,7 +80,7 @@ namespace StudentPortal.API.Controllers
                 }
 
                 if (!string.IsNullOrWhiteSpace(dto.Password))
-                    user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password);
+                    user.PasswordHash = AuthController.HashPassword(dto.Password);
 
                 await _context.SaveChangesAsync();
                 return Ok("User updated successfully.");
@@ -114,9 +124,21 @@ namespace StudentPortal.API.Controllers
             await _context.SaveChangesAsync();
             return Ok($"Semester is now {(semester.IsOpen ? "Open" : "Closed")}.");
         }
+
+        // Random 8-character password generator — loop from Ch1
+        private static string GeneratePassword()
+        {
+            const string chars = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+            var random = new Random();
+            var password = new char[8];
+            for (int i = 0; i < password.Length; i++)
+                password[i] = chars[random.Next(chars.Length)];
+            return new string(password);
+        }
     }
 
-    public record CreateUserDto(string Name, string Email, string Password, string Role);
+    // Password removed — admin no longer types a password, system generates it
+    public record CreateUserDto(string Name, string Email, string Role);
     public record UpdateUserDto(int Id, string? Email, string? Password);
     public record CreateSemesterDto(string Name);
 }
